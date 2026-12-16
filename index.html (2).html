@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#111638">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="بطل جدول الضرب">
+    <meta name="description" content="تطبيق تفاعلي ممتع لتعلم وممارسة جدول الضرب باللغة العربية مع حساب النقاط وسجل الإجابات.">
+    
+    <title>بطل جدول الضرب — تدريب تفاعلي</title>
+
+    <!-- Dynamic Web App Manifest & Service Worker Setup for PWA / Google Play (TWA) -->
+    <link id="pwa-manifest" rel="manifest" href="">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23111638'/%3E%3Ccircle cx='256' cy='256' r='200' fill='%23FACC15'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='260' fill='%23111638'%3E%C3%97%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23111638'/%3E%3Ccircle cx='256' cy='256' r='200' fill='%23FACC15'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='260' fill='%23111638'%3E%C3%97%3C/text%3E%3C/svg%3E">
+
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font: Cairo (Bold & ExtraBold for crisp Arabic display) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom Arabic font & tactile 3D button effects */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #111638; /* Deep vibrant royal indigo */
+            color: #ffffff;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-display {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        /* Ensure mathematical equations read cleanly Left-to-Right inside RTL layout */
+        .math-ltr {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        /* Tactile 3D Arcade Buttons */
+        .btn-3d {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+        }
+
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35) !important;
+        }
+
+        .btn-yellow {
+            background-color: #FACC15;
+            color: #111638;
+            box-shadow: 0 6px 0 #CA8A04;
+        }
+        .btn-yellow:hover:not(:disabled) {
+            filter: brightness(1.05);
+        }
+
+        .btn-green {
+            background-color: #10B981;
+            color: #ffffff;
+            box-shadow: 0 6px 0 #047857;
+        }
+        .btn-green:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+
+        .btn-blue {
+            background-color: #2563EB;
+            color: #ffffff;
+            box-shadow: 0 6px 0 #1D4ED8;
+        }
+        .btn-blue:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .btn-red {
+            background-color: #F43F5E;
+            color: #ffffff;
+            box-shadow: 0 6px 0 #BE123C;
+        }
+        .btn-red:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .btn-keypad {
+            background-color: #27306B;
+            color: #ffffff;
+            box-shadow: 0 5px 0 #161B42;
+            border: 2px solid #3B4694;
+        }
+        .btn-keypad:hover:not(:disabled) {
+            background-color: #323D85;
+        }
+
+        /* Pop-in animation for feedback and history items */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            70% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Shake animation for invalid empty submit */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        /* Hide default number input spinners */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-5 px-4 sm:px-6">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-2xl flex flex-col gap-5 sm:gap-6">
+
+        <!-- Top Header & Actions -->
+        <header class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-yellow-400 text-[#111638] flex items-center justify-center font-display text-4xl font-black shadow-lg shrink-0">
+                    ×
+                </div>
+                <div>
+                    <h1 class="font-display text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
+                        بطل <span class="text-yellow-400">جدول الضرب</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-indigo-300">تحدي الجداول من 1 إلى 12</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Install App Button (Appears automatically when supported by browser/Android) -->
+                <button id="install-btn" type="button"
+                    class="hidden px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#111638] font-extrabold text-sm shadow-md transition-transform active:scale-95 cursor-pointer flex items-center gap-1.5">
+                    <span>📲</span>
+                    <span>تثبيت التطبيق</span>
+                </button>
+
+                <!-- Reset Button (Two-step inline confirmation) -->
+                <button id="reset-btn" type="button"
+                    class="px-4 py-2.5 rounded-xl bg-indigo-900/90 hover:bg-rose-600 text-indigo-100 hover:text-white border-2 border-indigo-700 hover:border-rose-500 font-extrabold text-sm transition-colors cursor-pointer">
+                    إعادة البدء
+                </button>
+            </div>
+        </header>
+
+        <!-- Prominent Scoreboard -->
+        <section aria-label="لوحة النتائج" class="grid grid-cols-2 gap-3 sm:gap-4">
+            <!-- Correct Score Badge -->
+            <div class="bg-emerald-500 rounded-3xl p-4 sm:p-5 shadow-xl border-b-8 border-emerald-700 flex items-center justify-between">
+                <div>
+                    <span class="block text-sm sm:text-base font-black text-emerald-950">إجابات صحيحة</span>
+                    <span id="correct-score" class="font-display text-4xl sm:text-5xl font-black text-white drop-shadow">0</span>
+                </div>
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-600/60 flex items-center justify-center shrink-0">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Incorrect Score Badge -->
+            <div class="bg-rose-500 rounded-3xl p-4 sm:p-5 shadow-xl border-b-8 border-rose-700 flex items-center justify-between">
+                <div>
+                    <span class="block text-sm sm:text-base font-black text-rose-950">إجابات خاطئة</span>
+                    <span id="incorrect-score" class="font-display text-4xl sm:text-5xl font-black text-white drop-shadow">0</span>
+                </div>
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-rose-600/60 flex items-center justify-center shrink-0">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Game Screen Card -->
+        <main class="bg-[#1C2354] rounded-3xl p-5 sm:p-8 shadow-2xl border-4 border-indigo-700/60 flex flex-col items-center gap-5 sm:gap-6">
+            
+            <!-- Massive Equation Display -->
+            <div class="w-full bg-[#111638] rounded-2xl py-6 px-4 text-center border-2 border-indigo-800 shadow-inner">
+                <span class="block text-sm font-extrabold text-indigo-300 mb-1">احسب ناتج الضرب</span>
+                <div id="equation-display" class="math-ltr font-display text-6xl sm:text-7xl md:text-8xl font-black text-yellow-400 tracking-wide">
+                    7 × 8 = ؟
+                </div>
+            </div>
+
+            <!-- Feedback Banner (Hidden until answer submitted) -->
+            <div id="feedback-banner" class="hidden w-full rounded-2xl p-4 sm:p-5 text-center font-display text-2xl sm:text-3xl font-black shadow-lg animate-pop leading-snug" role="status" aria-live="polite">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Answer Input & Primary Action Area -->
+            <div id="input-section" class="w-full flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input 
+                        id="answer-input" 
+                        type="text" 
+                        inputmode="numeric" 
+                        pattern="[0-9]*"
+                        maxlength="3"
+                        autocomplete="off"
+                        placeholder="؟"
+                        aria-label="أدخل إجابتك هنا"
+                        class="math-ltr w-full sm:w-1/2 bg-white text-[#111638] font-display text-5xl sm:text-6xl font-black text-center py-3 sm:py-4 px-4 rounded-2xl border-4 border-indigo-400 focus:border-yellow-400 focus:outline-none shadow-inner placeholder-slate-300"
+                    />
+                    <button 
+                        id="submit-btn" 
+                        type="button"
+                        class="w-full sm:w-1/2 btn-3d btn-green font-display text-3xl sm:text-4xl font-black py-4 px-6 rounded-2xl cursor-pointer">
+                        تحقق ✓
+                    </button>
+                </div>
+
+                <!-- On-Screen Large Numeric Keypad (LTR grid so numbers 1-9 read naturally) -->
+                <div dir="ltr" class="grid grid-cols-3 gap-2.5 sm:gap-3 pt-1" aria-label="لوحة الأرقام">
+                    <button type="button" data-num="1" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">1</button>
+                    <button type="button" data-num="2" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">2</button>
+                    <button type="button" data-num="3" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">3</button>
+                    
+                    <button type="button" data-num="4" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">4</button>
+                    <button type="button" data-num="5" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">5</button>
+                    <button type="button" data-num="6" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">6</button>
+                    
+                    <button type="button" data-num="7" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">7</button>
+                    <button type="button" data-num="8" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">8</button>
+                    <button type="button" data-num="9" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">9</button>
+                    
+                    <button type="button" id="clear-btn" class="btn-3d btn-red font-display text-2xl sm:text-3xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">مسح</button>
+                    <button type="button" data-num="0" class="keypad-btn btn-3d btn-keypad font-display text-3xl sm:text-4xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer">0</button>
+                    <button type="button" id="backspace-btn" aria-label="حذف رقم" class="btn-3d btn-keypad font-display text-2xl sm:text-3xl font-black py-3.5 sm:py-4 rounded-2xl cursor-pointer flex items-center justify-center">
+                        ⌫
+                    </button>
+                </div>
+            </div>
+
+            <!-- Next Question Action Area (Shown after answer is submitted) -->
+            <div id="next-section" class="hidden w-full">
+                <button 
+                    id="next-btn" 
+                    type="button"
+                    class="w-full btn-3d btn-yellow font-display text-3xl sm:text-4xl font-black py-5 px-6 rounded-2xl cursor-pointer flex items-center justify-center gap-3">
+                    <span>السؤال التالي</span>
+                    <svg class="w-8 h-8 rotate-180" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                    </svg>
+                </button>
+                <p class="text-center text-indigo-300 text-sm font-bold mt-3">اضغط على <span class="bg-indigo-900 px-2 py-0.5 rounded text-yellow-300">Enter</span> أو <span class="bg-indigo-900 px-2 py-0.5 rounded text-yellow-300">المسافة</span> للمتابعة</p>
+            </div>
+
+        </main>
+
+        <!-- Past Responses History Log -->
+        <section aria-label="سجل الإجابات السابقة" class="bg-[#1C2354] rounded-3xl p-5 sm:p-6 shadow-xl border-4 border-indigo-700/60 flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b-2 border-indigo-800 pb-3">
+                <h2 class="font-display text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                    <span>سجل الإجابات السابقة</span>
+                    <span id="history-count" class="text-sm bg-indigo-900 text-yellow-400 px-3 py-1 rounded-full font-black">0</span>
+                </h2>
+                <span class="text-xs font-extrabold text-indigo-300">الأحدث أولاً</span>
+            </div>
+
+            <!-- History List Container -->
+            <div id="history-list" class="flex flex-col gap-3 max-h-96 overflow-y-auto pl-1">
+                <!-- Empty state message -->
+                <div id="empty-history" class="text-center py-8 text-indigo-300 font-bold text-lg">
+                    ستظهر هنا جميع المسائل التي قمت بحلها!
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        /**
+         * PWA Manifest & Offline Service Worker Registration
+         * Enables installing as a standalone mobile app and packaging for Google Play (via PWABuilder / TWA)
+         */
+        (function setupPWA() {
+            const manifestData = {
+                name: "بطل جدول الضرب",
+                short_name: "جدول الضرب",
+                description: "تطبيق تفاعلي ممتع لتعلم وممارسة جدول الضرب باللغة العربية",
+                start_url: "./",
+                display: "standalone",
+                orientation: "portrait",
+                background_color: "#111638",
+                theme_color: "#111638",
+                dir: "rtl",
+                lang: "ar",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23111638'/%3E%3Ccircle cx='256' cy='256' r='200' fill='%23FACC15'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='260' fill='%23111638'%3E%C3%97%3C/text%3E%3C/svg%3E",
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+
+            try {
+                const stringManifest = JSON.stringify(manifestData);
+                const blob = new Blob([stringManifest], { type: 'application/manifest+json' });
+                const manifestURL = URL.createObjectURL(blob);
+                document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+            } catch (e) {
+                // Ignore if blob URLs are restricted in preview sandbox
+            }
+
+            // Register inline Service Worker for offline caching when hosted on HTTPS
+            if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+                const swCode = `
+                    const CACHE_NAME = 'multiply-ar-v1';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(
+                            fetch(e.request).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                } catch (e) {}
+            }
+        })();
+
+        /**
+         * بطل جدول الضرب - منطق اللعبة الرئيسي
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Game State
+            const state = {
+                num1: 7,
+                num2: 8,
+                correctCount: 0,
+                incorrectCount: 0,
+                isAnswered: false,
+                history: [],
+                resetConfirmPending: false,
+                resetTimeout: null,
+                deferredPrompt: null
+            };
+
+            // DOM Elements
+            const equationDisplay = document.getElementById('equation-display');
+            const answerInput = document.getElementById('answer-input');
+            const submitBtn = document.getElementById('submit-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const inputSection = document.getElementById('input-section');
+            const nextSection = document.getElementById('next-section');
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const correctScoreEl = document.getElementById('correct-score');
+            const incorrectScoreEl = document.getElementById('incorrect-score');
+            const historyList = document.getElementById('history-list');
+            const historyCount = document.getElementById('history-count');
+            const emptyHistory = document.getElementById('empty-history');
+            const resetBtn = document.getElementById('reset-btn');
+            const installBtn = document.getElementById('install-btn');
+            const keypadBtns = document.querySelectorAll('.keypad-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const backspaceBtn = document.getElementById('backspace-btn');
+
+            // Handle Android / Chrome "Add to Home Screen" Install Prompt
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                state.deferredPrompt = e;
+                installBtn.classList.remove('hidden');
+            });
+
+            installBtn.addEventListener('click', async () => {
+                if (!state.deferredPrompt) return;
+                state.deferredPrompt.prompt();
+                const { outcome } = await state.deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    installBtn.classList.add('hidden');
+                }
+                state.deferredPrompt = null;
+            });
+
+            // Lightweight Web Audio API sound effects
+            let audioCtx = null;
+            function playTone(type) {
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    const now = audioCtx.currentTime;
+                    if (type === 'correct') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(523.25, now);
+                        osc.frequency.setValueAtTime(659.25, now + 0.1);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                        osc.start(now);
+                        osc.stop(now + 0.35);
+                    } else if (type === 'incorrect') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(180, now);
+                        osc.frequency.linearRampToValueAtTime(140, now + 0.28);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                    } else if (type === 'tap') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(600, now);
+                        gain.gain.setValueAtTime(0.06, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                        osc.start(now);
+                        osc.stop(now + 0.05);
+                    }
+                } catch (e) {}
+            }
+
+            // Generate a new random multiplication problem (1 to 12)
+            function generateNewQuestion() {
+                let next1, next2;
+                do {
+                    next1 = Math.floor(Math.random() * 12) + 1;
+                    next2 = Math.floor(Math.random() * 12) + 1;
+                } while (next1 === state.num1 && next2 === state.num2);
+
+                state.num1 = next1;
+                state.num2 = next2;
+                state.isAnswered = false;
+
+                equationDisplay.textContent = `${state.num1} × ${state.num2} = ؟`;
+                answerInput.value = '';
+                answerInput.disabled = false;
+
+                feedbackBanner.classList.add('hidden');
+                feedbackBanner.className = 'hidden w-full rounded-2xl p-4 sm:p-5 text-center font-display text-2xl sm:text-3xl font-black shadow-lg animate-pop leading-snug';
+
+                nextSection.classList.add('hidden');
+                inputSection.classList.remove('hidden');
+
+                if (window.innerWidth > 640) {
+                    answerInput.focus();
+                }
+            }
+
+            // Validate and process the user's submitted answer
+            function submitAnswer() {
+                if (state.isAnswered) return;
+
+                const rawVal = answerInput.value.trim();
+                if (rawVal === '') {
+                    answerInput.classList.remove('animate-shake');
+                    void answerInput.offsetWidth;
+                    answerInput.classList.add('animate-shake');
+                    answerInput.focus();
+                    return;
+                }
+
+                const userAnswer = parseInt(rawVal, 10);
+                const correctAnswer = state.num1 * state.num2;
+                const isCorrect = userAnswer === correctAnswer;
+
+                state.isAnswered = true;
+                answerInput.disabled = true;
+
+                // Show full equation with correct result
+                equationDisplay.textContent = `${state.num1} × ${state.num2} = ${correctAnswer}`;
+
+                // Update scores and display Arabic feedback banner
+                feedbackBanner.classList.remove('hidden');
+                if (isCorrect) {
+                    state.correctCount++;
+                    correctScoreEl.textContent = state.correctCount;
+                    feedbackBanner.classList.add('bg-emerald-500', 'text-white', 'border-b-4', 'border-emerald-700');
+                    feedbackBanner.innerHTML = `🎉 أحسنت! إجابة صحيحة`;
+                    playTone('correct');
+                } else {
+                    state.incorrectCount++;
+                    incorrectScoreEl.textContent = state.incorrectCount;
+                    feedbackBanner.classList.add('bg-rose-500', 'text-white', 'border-b-4', 'border-rose-700');
+                    feedbackBanner.innerHTML = `❌ إجابة خاطئة! الإجابة الصحيحة هي <span class="underline decoration-yellow-300 font-black">${correctAnswer}</span>`;
+                    playTone('incorrect');
+                }
+
+                // Switch to Next Question button
+                inputSection.classList.add('hidden');
+                nextSection.classList.remove('hidden');
+
+                // Add to history log
+                addHistoryEntry({
+                    equation: `${state.num1} × ${state.num2}`,
+                    userAnswer,
+                    correctAnswer,
+                    isCorrect
+                });
+            }
+
+            // Append new entry to the top of the Past Responses list
+            function addHistoryEntry(entry) {
+                state.history.unshift(entry);
+                historyCount.textContent = state.history.length;
+
+                if (emptyHistory) {
+                    emptyHistory.classList.add('hidden');
+                }
+
+                const item = document.createElement('div');
+                item.className = `animate-pop flex items-center justify-between p-4 rounded-2xl border-r-8 shadow-md ${
+                    entry.isCorrect 
+                        ? 'bg-emerald-950/70 border-emerald-400' 
+                        : 'bg-rose-950/70 border-rose-500'
+                }`;
+
+                const rightSide = document.createElement('div');
+                rightSide.className = 'flex items-center gap-3 sm:gap-4';
+
+                // Status Icon Badge
+                const badge = document.createElement('div');
+                badge.className = `w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl shrink-0 ${
+                    entry.isCorrect 
+                        ? 'bg-emerald-500 text-white' 
+                        : 'bg-rose-500 text-white'
+                }`;
+                badge.textContent = entry.isCorrect ? '✓' : '✕';
+
+                // Equation & Answer details
+                const details = document.createElement('div');
+                if (entry.isCorrect) {
+                    details.innerHTML = `
+                        <div class="math-ltr text-right font-display text-2xl font-black text-white">${entry.equation} = <span class="text-emerald-400">${entry.userAnswer}</span></div>
+                        <div class="text-xs font-extrabold text-emerald-300">إجابة صحيحة</div>
+                    `;
+                } else {
+                    details.innerHTML = `
+                        <div class="math-ltr text-right font-display text-2xl font-black text-white">
+                            ${entry.equation} = <span class="line-through text-rose-400 mr-2">${entry.userAnswer}</span>
+                            <span class="text-yellow-400">${entry.correctAnswer}</span>
+                        </div>
+                        <div class="text-xs font-extrabold text-rose-300">إجابتك: ${entry.userAnswer} • الصحيحة: ${entry.correctAnswer}</div>
+                    `;
+                }
+
+                rightSide.appendChild(badge);
+                rightSide.appendChild(details);
+
+                // Left Status Pill
+                const statusTag = document.createElement('span');
+                statusTag.className = `hidden sm:inline-block px-3 py-1 rounded-xl text-xs font-black ${
+                    entry.isCorrect 
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                        : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                }`;
+                statusTag.textContent = entry.isCorrect ? 'صحيحة' : 'خاطئة';
+
+                item.appendChild(rightSide);
+                item.appendChild(statusTag);
+
+                historyList.insertBefore(item, historyList.firstChild);
+            }
+
+            // Reset scores and history with safe two-tap confirmation
+            function handleReset() {
+                if (!state.resetConfirmPending) {
+                    state.resetConfirmPending = true;
+                    resetBtn.textContent = 'تأكيد المسح؟';
+                    resetBtn.classList.remove('bg-indigo-900/90', 'text-indigo-100', 'border-indigo-700');
+                    resetBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-400');
+
+                    state.resetTimeout = setTimeout(() => {
+                        state.resetConfirmPending = false;
+                        resetBtn.textContent = 'إعادة البدء';
+                        resetBtn.classList.add('bg-indigo-900/90', 'text-indigo-100', 'border-indigo-700');
+                        resetBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-400');
+                    }, 3000);
+                    return;
+                }
+
+                clearTimeout(state.resetTimeout);
+                state.resetConfirmPending = false;
+                resetBtn.textContent = 'إعادة البدء';
+                resetBtn.classList.add('bg-indigo-900/90', 'text-indigo-100', 'border-indigo-700');
+                resetBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-400');
+
+                state.correctCount = 0;
+                state.incorrectCount = 0;
+                state.history = [];
+
+                correctScoreEl.textContent = '0';
+                incorrectScoreEl.textContent = '0';
+                historyCount.textContent = '0';
+
+                historyList.innerHTML = '';
+                emptyHistory.classList.remove('hidden');
+                historyList.appendChild(emptyHistory);
+
+                generateNewQuestion();
+            }
+
+            // Numeric Keypad Listeners
+            keypadBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (state.isAnswered) return;
+                    if (answerInput.value.length < 3) {
+                        answerInput.value += btn.dataset.num;
+                        playTone('tap');
+                    }
+                });
+            });
+
+            clearBtn.addEventListener('click', () => {
+                if (state.isAnswered) return;
+                answerInput.value = '';
+                playTone('tap');
+            });
+
+            backspaceBtn.addEventListener('click', () => {
+                if (state.isAnswered) return;
+                answerInput.value = answerInput.value.slice(0, -1);
+                playTone('tap');
+            });
+
+            // Convert Arabic-Indic numerals (٠-٩) if typed on mobile keyboard to Western digits (0-9)
+            answerInput.addEventListener('input', () => {
+                const normalized = answerInput.value
+                    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+                    .replace(/[^0-9]/g, '')
+                    .slice(0, 3);
+                answerInput.value = normalized;
+            });
+
+            // Primary Action Button Listeners
+            submitBtn.addEventListener('click', submitAnswer);
+            nextBtn.addEventListener('click', () => {
+                playTone('tap');
+                generateNewQuestion();
+            });
+            resetBtn.addEventListener('click', handleReset);
+
+            // Global Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!state.isAnswered) {
+                        submitAnswer();
+                    } else {
+                        playTone('tap');
+                        generateNewQuestion();
+                    }
+                } else if (e.key === ' ' && state.isAnswered) {
+                    e.preventDefault();
+                    playTone('tap');
+                    generateNewQuestion();
+                }
+            });
+
+            // Start immediately
+            generateNewQuestion();
+        });
+    </script>
+</body>
+</html>
